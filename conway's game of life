@@ -1,0 +1,36 @@
+# CONWAY'S GAME OF LIFE
+import tkinter as tk
+grid_lenx = 30
+grid_leny = 40
+grid = []
+grid_status = []
+game_space = tk.Tk()
+is_game = False
+
+def add_pixels(x, y):
+    if not is_game:
+        if grid_status[x][y] == 0:
+            grid_status[x][y] = 1
+            grid[x][y].configure(bg="white")
+        else:
+            grid_status[x][y] = 0
+            grid[x][y].configure(bg="black")
+
+def start_game():
+    global is_game
+    is_game = True
+
+for x in range(grid_lenx):
+    grid_status.append([])
+    grid.append([])
+    for y in range(grid_leny):
+        new_tile = tk.Button(bg="black", relief="flat", bd=0, command=lambda x=x, y=y: add_pixels(x, y))
+        grid[x].append(new_tile)
+        new_tile.grid(row=x, column=y, sticky="nsew")
+        game_space.grid_rowconfigure(x, minsize=30)
+        game_space.grid_columnconfigure(y, minsize=30)
+        grid_status[x].append(0)
+start_btn = tk.Button(bg="gray", relief="flat", bd=0, command=lambda: start_game())
+start_btn.grid(row=grid_lenx+1, column=0, stick="nsew")
+
+game_space.mainloop()
