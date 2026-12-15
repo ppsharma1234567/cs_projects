@@ -6,7 +6,6 @@ ONLY UPDATING THE BOARD VISUALLY WILL CAUSE PIECES FROM NOT BEING ABLE TO REGIST
 
 TO-DO:
 PAWN PROMOTION
-KING CASTLING
 WORK ON AI
 '''
 
@@ -36,6 +35,23 @@ board = [["Br", "Bn", "Bb", "Bq", "Bk", "Bb", "Bn", "Br"],
          ["Wp", "Wp", "Wp", "Wp", "Wp", "Wp", "Wp", "Wp"],
          ["Wr", "Wn", "Wb", "Wq", "Wk", "Wb", "Wn", "Wr"]]
 board_buttons = [[None] * 8 for _ in range(8)]
+wking_castle = [True, True]
+bking_castle = [True, True]
+
+def flip_board():
+    global switch
+    
+    for row in range(8):
+        for col in range(8):
+            actual_row = 7-row if not switch else row
+            #print(pieces[board[row][col]] if board[actual_row][col] in pieces else " ", end=" ")
+            if board[actual_row][col] in pieces:
+                board_buttons[row][col].config(text=pieces[board[actual_row][col]] if board[actual_row][col] in pieces else " ",
+                                            command=lambda r=row, c=col, p=board[actual_row][col]: piece_view(r, c, p))
+            else:
+                board_buttons[row][col].config(text="", command=None)
+
+    switch = not switch
 
 def clear_board():
         global last_move
@@ -47,7 +63,8 @@ def clear_board():
             last_move.pop()
 
 def piece_view(row, col, piece):
-    #print(f"Piece {piece} at ({row}, {col}) clicked.")
+    global switch
+    #print(f"Piece {piece} at ({row}, {col}) clicked. {switch}")
 
     clear_board()
     
@@ -65,13 +82,14 @@ def piece_view(row, col, piece):
         else:
             enemy = ["Wr", "Wn", "Wb", "Wq", "Wk", "Wp"]
 
-        if row == double_step and board[row + double_step_dir][col] == "":
-            board_buttons[row + double_step_dir][col].config(bg="yellow", command=lambda r=row + double_step_dir, c=col, p=piece: move_piece(row, col, r, c, p))
-            last_move.append([row + double_step_dir, col])
 
         if row + single_step_dir != promotion and board[row + single_step_dir][col] == "":
             board_buttons[row + single_step_dir][col].config(bg="yellow", command=lambda r=row + single_step_dir, c=col, p=piece: move_piece(row, col, r, c, p))
             last_move.append([row + single_step_dir, col])
+
+            if row == double_step and board[row + double_step_dir][col] == "":
+                board_buttons[row + double_step_dir][col].config(bg="yellow", command=lambda r=row + double_step_dir, c=col, p=piece: move_piece(row, col, r, c, p))
+                last_move.append([row + double_step_dir, col])
 
         if row + single_step_dir != promotion and col+1 < 7 and board[row + single_step_dir][col+1] in enemy:
             board_buttons[row + single_step_dir][col+1].config(bg="yellow", command=lambda r=row + single_step_dir, c=col+1, p=piece: move_piece(row, col, r, c, p))
@@ -148,12 +166,29 @@ def piece_view(row, col, piece):
             friendly_pieces = ["Bp", "Br", "Bb", "Bq", "Bk", "Bn"]
         king_moves = [(1, 0), (-1, 0), (0, 1), (0, -1),
                       (1, 1), (1, -1), (-1, 1), (-1, -1)]
+        castle_moves = [(0, 2), (0, -3)]
         for move in king_moves:
             new_row = row + move[0]
             new_col = col + move[1]
             if 0 <= new_row < 8 and 0 <= new_col < 8 and board[new_row][new_col] not in friendly_pieces:
                 board_buttons[new_row][new_col].config(bg="yellow", command=lambda r=new_row, c=new_col, p=piece: move_piece(row, col, r, c, p))
                 last_move.append([new_row, new_col])
+
+        if wking_castle[1] and friendly == "W" and board[row][col+2] not in friendly_pieces:
+            board_buttons[row][col+2].config(bg="yellow", command=lambda: castle(7, 4, 7, 7, 7, 6, 7, 5, "Wk", "Wr"))
+            last_move.append([row, col+2])
+            
+        if wking_castle[0] and friendly == "W" and board[row][col-3] not in friendly_pieces:
+            board_buttons[row][col-3].config(bg="yellow", command=lambda: castle(7, 4, 7, 0, 7, 1, 7, 2, "Wk", "Wr"))
+            last_move.append([row, col-3])
+
+        if bking_castle[1] and friendly == "B" and board[row][col+2] not in friendly_pieces:
+            board_buttons[row][col+2].config(bg="yellow", command=lambda: castle(0, 4, 0, 7, 0, 6, 0, 5, "Bk", "Br"))
+            last_move.append([row, col+2])
+            
+        if bking_castle[0] and friendly == "B" and board[row][col-3] not in friendly_pieces:
+            board_buttons[row][col-3].config(bg="yellow", command=lambda: castle(0, 4, 0, 0, 0, 1, 0, 2, "Bk", "Br"))
+            last_move.append([row, col-3])
     
     #Pawn movement
     if piece == "Wp" and not switch:
@@ -164,6 +199,7 @@ def piece_view(row, col, piece):
     #King movement
     if piece == "Wk" and not switch:
         king_movement("W", "Wk")
+        
     if piece == "Bk" and switch:
         king_movement("B", "Bk")
 
@@ -192,7 +228,7 @@ def piece_view(row, col, piece):
         queen_movement("B", "Bq")
 
 def move_piece(prev_row, prev_col, new_row, new_col, piece):
-    global switch
+    global switch, wking_castle, bking_castle
     '''
     prev_row and prev_col: row and column of the piece being moved
     new_row and new_col: row and column of the square the piece is being moved to
@@ -212,6 +248,55 @@ def move_piece(prev_row, prev_col, new_row, new_col, piece):
                       command=lambda r=new_row, c=new_col, p=piece: piece_view(r, c, p))
     board[prev_row][prev_col] = ""
     board[new_row][new_col] = piece
+    if piece == "Wk":
+        wking_castle = [False, False]
+    if piece == "Wr" and [prev_row, prev_col] == [7, 7]:
+        wking_castle[1] = False
+    if piece == "Wr" and [prev_row, prev_col] == [7, 0]:
+        wking_castle[0] = False
+
+    if piece == "Bk":
+        bking_castle = False
+    if piece == "Wr" and [prev_row, prev_col] == [0, 7]:
+        bking_castle[1] = False                         
+    if piece == "Wr" and [prev_row, prev_col] == [0, 0]:
+        bking_castle[0] = False                         
+    
+    clear_board()
+    switch = not switch
+    #flip_board()
+
+def castle(prev_krow, prev_kcol, prev_rrow, prev_rcol, new_krow, new_kcol, new_rrow, new_rcol, kcolour, rcolour):
+    global switch, wking_castle, bking_castle
+    prev_ksquare = board_buttons[prev_krow][prev_kcol]
+    new_ksquare = board_buttons[new_krow][new_kcol]
+
+    prev_rsquare = board_buttons[prev_rrow][prev_rcol]
+    new_rsquare = board_buttons[new_rrow][new_rcol]
+
+    prev_ksquare.config(text="",
+                        bg="#eeeed2" if (prev_krow + prev_kcol) % 2 == 0 else "#769656",
+                        command="")
+    prev_rsquare.config(text="",                                                        
+                        bg="#eeeed2" if (prev_rrow + prev_rcol) % 2 == 0 else "#769656",
+                        command="")                                                     
+    new_ksquare.config(text=pieces[kcolour],                                               
+                      bg="#eeeed2" if (new_krow + new_kcol) % 2 == 0 else "#769656",      
+                      command=lambda r=new_krow, c=new_kcol, p=kcolour: piece_view(r, c, p))
+    new_rsquare.config(text=pieces[rcolour],                                               
+                      bg="#eeeed2" if (new_rrow + new_rcol) % 2 == 0 else "#769656",      
+                      command=lambda r=new_rrow, c=new_rcol, p=rcolour: piece_view(r, c, p))
+
+    board[prev_krow][prev_kcol] = ""
+    board[new_krow][new_kcol] = kcolour
+    board[prev_rrow][prev_rcol] = ""
+    board[new_rrow][new_rcol] = rcolour
+
+    if kcolour == "Wk":
+        wking_castle = False
+    else:
+        bking_castle = False
+
     clear_board()
     switch = not switch
 
