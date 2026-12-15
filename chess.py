@@ -10,6 +10,7 @@ KING CASTLING
 WORK ON AI
 '''
 
+switch = False
 last_move = []
 square_size = 100
 pieces = {
@@ -37,25 +38,33 @@ board = [["Br", "Bn", "Bb", "Bq", "Bk", "Bb", "Bn", "Br"],
 board_buttons = [[None] * 8 for _ in range(8)]
 
 def clear_board():
+        global last_move
         '''Goes through the last_move list and resets the background color of the squares to their original color.'''
         for move in last_move[::-1]:
-            board_buttons[move[0]][move[1]].config(bg="#eeeed2" if (move[0] + move[1]) % 2 == 0 else "#769656")
+            board_buttons[move[0]][move[1]].config(text=pieces[board[move[0]][move[1]]] if board[move[0]][move[1]] in pieces else "",
+                                                   bg="#eeeed2" if (move[0] + move[1]) % 2 == 0 else "#769656",
+                                                   command=lambda r=move[0], c=move[1], p=board[move[0]][move[1]]: piece_view(r, c, p) if p in pieces else None)
             last_move.pop()
 
 def piece_view(row, col, piece):
     #print(f"Piece {piece} at ({row}, {col}) clicked.")
-    global last_move
 
     clear_board()
     
-    def pawn_movement(double_step, promotion, double_step_dir, single_step_dir, piece):
+    def pawn_movement(double_step, promotion, double_step_dir, single_step_dir, piece, friendly):
         '''
         double_step: checks if the pawn is at the row where a double step can occur
         promotion: checks if the pawn is at the row where a promotion can occur
         double_step_dir: the value that gets added to the "row" variable to move the pawn two spaces
         single_step_dir: the value that gets added to the "row" variable to move the pawn one space
         piece: the code for the piece being move that is used to reference it in code and to dictate display
+        freindly: checks to see what enemy pieces are and checks if pawn can attack sideways
         '''
+        if friendly == "W":
+            enemy = ["Br", "Bn", "Bb", "Bq", "Bk", "Bp"]
+        else:
+            enemy = ["Wr", "Wn", "Wb", "Wq", "Wk", "Wp"]
+
         if row == double_step and board[row + double_step_dir][col] == "":
             board_buttons[row + double_step_dir][col].config(bg="yellow", command=lambda r=row + double_step_dir, c=col, p=piece: move_piece(row, col, r, c, p))
             last_move.append([row + double_step_dir, col])
@@ -63,9 +72,16 @@ def piece_view(row, col, piece):
         if row + single_step_dir != promotion and board[row + single_step_dir][col] == "":
             board_buttons[row + single_step_dir][col].config(bg="yellow", command=lambda r=row + single_step_dir, c=col, p=piece: move_piece(row, col, r, c, p))
             last_move.append([row + single_step_dir, col])
+
+        if row + single_step_dir != promotion and col+1 < 7 and board[row + single_step_dir][col+1] in enemy:
+            board_buttons[row + single_step_dir][col+1].config(bg="yellow", command=lambda r=row + single_step_dir, c=col+1, p=piece: move_piece(row, col, r, c, p))
+            last_move.append([row + single_step_dir, col+1])
+
+        if row + single_step_dir != promotion and col-1 > 0 and board[row + single_step_dir][col-1] in enemy:
+            board_buttons[row + single_step_dir][col-1].config(bg="yellow", command=lambda r=row + single_step_dir, c=col-1, p=piece: move_piece(row, col, r, c, p))
+            last_move.append([row + single_step_dir, col-1])
     
-        #else:
-        #    print("promotion")
+        ### add promotion here
 
     '''
     friendly: the colour of the piece being moved. A piece cannot attack its own colour, so this is used to determine where the piece can move to
@@ -140,42 +156,43 @@ def piece_view(row, col, piece):
                 last_move.append([new_row, new_col])
     
     #Pawn movement
-    if piece == "Wp":
-        pawn_movement(6, 0, -2, -1, "Wp")
-    if piece == "Bp":
-        pawn_movement(1, 7, 2, 1, "Bp")
+    if piece == "Wp" and not switch:
+        pawn_movement(6, 0, -2, -1, "Wp", "W")
+    if piece == "Bp" and switch:
+        pawn_movement(1, 7, 2, 1, "Bp", "B")
 
     #King movement
-    if piece == "Wk":
+    if piece == "Wk" and not switch:
         king_movement("W", "Wk")
-    if piece == "Bk":
+    if piece == "Bk" and switch:
         king_movement("B", "Bk")
 
     #Knight movement
-    if piece == "Wn":
+    if piece == "Wn" and not switch:
         knight_movement("W", "Wn")
-    if piece == "Bn":
+    if piece == "Bn" and switch:
         knight_movement("B", "Bn")
 
     #Bishop movement
-    if piece == "Wb":
+    if piece == "Wb" and not switch:
         bishop_movement("W", "Wb")
-    if piece == "Bb":
+    if piece == "Bb" and switch:
         bishop_movement("B", "Bb")
 
     #Rook movement
-    if piece == "Wr":
+    if piece == "Wr" and not switch:
         rook_movement("W", "Wr")
-    if piece == "Br":
+    if piece == "Br" and switch:
         rook_movement("B", "Br")
 
     #Queen movement
-    if piece == "Wq":
+    if piece == "Wq" and not switch:
         queen_movement("W", "Wq")
-    if piece == "Bq":
+    if piece == "Bq" and switch:
         queen_movement("B", "Bq")
 
 def move_piece(prev_row, prev_col, new_row, new_col, piece):
+    global switch
     '''
     prev_row and prev_col: row and column of the piece being moved
     new_row and new_col: row and column of the square the piece is being moved to
@@ -196,6 +213,7 @@ def move_piece(prev_row, prev_col, new_row, new_col, piece):
     board[prev_row][prev_col] = ""
     board[new_row][new_col] = piece
     clear_board()
+    switch = not switch
 
 chess_board = tk.Tk()
 chess_board.title("Chess Board")
