@@ -174,19 +174,19 @@ def piece_view(row, col, piece):
                 board_buttons[new_row][new_col].config(bg="yellow", command=lambda r=new_row, c=new_col, p=piece: move_piece(row, col, r, c, p))
                 last_move.append([new_row, new_col])
 
-        if wking_castle[1] and friendly == "W" and board[row][col+2] not in friendly_pieces:
+        if wking_castle[1] and friendly == "W" and board[row][col+2] == "" and board[row][col+1] == "":
             board_buttons[row][col+2].config(bg="yellow", command=lambda: castle(7, 4, 7, 7, 7, 6, 7, 5, "Wk", "Wr"))
             last_move.append([row, col+2])
             
-        if wking_castle[0] and friendly == "W" and board[row][col-3] not in friendly_pieces:
+        if wking_castle[0] and friendly == "W" and board[row][col-3] == "" and board[row][col-2] == "" and board[row][col-1] =="":
             board_buttons[row][col-3].config(bg="yellow", command=lambda: castle(7, 4, 7, 0, 7, 1, 7, 2, "Wk", "Wr"))
             last_move.append([row, col-3])
 
-        if bking_castle[1] and friendly == "B" and board[row][col+2] not in friendly_pieces:
+        if bking_castle[1] and friendly == "B" and board[row][col+2] == "" and board[row][col+1] == "":
             board_buttons[row][col+2].config(bg="yellow", command=lambda: castle(0, 4, 0, 7, 0, 6, 0, 5, "Bk", "Br"))
             last_move.append([row, col+2])
             
-        if bking_castle[0] and friendly == "B" and board[row][col-3] not in friendly_pieces:
+        if bking_castle[0] and friendly == "B" and board[row][col-3] == "" and board[row][col-2] == "" and board[row][col-1] =="":
             board_buttons[row][col-3].config(bg="yellow", command=lambda: castle(0, 4, 0, 0, 0, 1, 0, 2, "Bk", "Br"))
             last_move.append([row, col-3])
     
@@ -293,9 +293,9 @@ def castle(prev_krow, prev_kcol, prev_rrow, prev_rcol, new_krow, new_kcol, new_r
     board[new_rrow][new_rcol] = rcolour
 
     if kcolour == "Wk":
-        wking_castle = False
+        wking_castle = [False, False]
     else:
-        bking_castle = False
+        bking_castle = [False, False]
 
     clear_board()
     switch = not switch
