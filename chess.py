@@ -5,7 +5,6 @@ WHEN UPDATING THE BOARD, MAKE SURE TO UPDATE VISUALLY USING "board_buttons" AND 
 ONLY UPDATING THE BOARD VISUALLY WILL CAUSE PIECES FROM NOT BEING ABLE TO REGISTER NEW MOVES
 
 TO-DO:
-PAWN PROMOTION
 WORK ON AI
 '''
 
@@ -35,6 +34,7 @@ board = [["Br", "Bn", "Bb", "Bq", "Bk", "Bb", "Bn", "Br"],
          ["Wp", "Wp", "Wp", "Wp", "Wp", "Wp", "Wp", "Wp"],
          ["Wr", "Wn", "Wb", "Wq", "Wk", "Wb", "Wn", "Wr"]]
 board_buttons = [[None] * 8 for _ in range(8)]
+promote_buttons = []
 wking_castle = [True, True]
 bking_castle = [True, True]
 
@@ -69,10 +69,6 @@ def piece_view(row, col, piece):
     clear_board()
     
     def pawn_movement(double_step, promotion, double_step_dir, single_step_dir, piece, friendly):
-        if friendly == "W":
-            queen="Wq"
-        else:
-            queen="Bq"
         '''
         double_step: checks if the pawn is at the row where a double step can occur
         promotion: checks if the pawn is at the row where a promotion can occur
@@ -92,12 +88,12 @@ def piece_view(row, col, piece):
             last_move.append([row + single_step_dir, col])
 
             if row == double_step and board[row + double_step_dir][col] == "":
-                board_buttons[row + double_step_dir][col].config(bg="yellow", command=lambda r=row + double_step_dir, c=col, p=: move_piece(row, col, r, c, p))
+                board_buttons[row + double_step_dir][col].config(bg="yellow", command=lambda r=row + double_step_dir, c=col, p=piece: move_piece(row, col, r, c, p))
                 last_move.append([row + double_step_dir, col])
 
         elif row + single_step_dir == promotion and board[row + single_step_dir][col] == "":
 
-            board_buttons[row + single_step_dir][col].config(bg="yellow", command=lambda r=row + single_step_dir, c=col: pawn_promotion(row, col, r, c, queen))
+            board_buttons[row + single_step_dir][col].config(bg="yellow", command=lambda r=row + single_step_dir, c=col: pawn_promotion(row, col, r, c, friendly))
             last_move.append([row + single_step_dir, col])
 
 
@@ -105,16 +101,16 @@ def piece_view(row, col, piece):
             board_buttons[row + single_step_dir][col+1].config(bg="yellow", command=lambda r=row + single_step_dir, c=col+1, p=piece: move_piece(row, col, r, c, p))
             last_move.append([row + single_step_dir, col+1])
         elif row + single_step_dir == promotion and col+1 < 7 and board[row + single_step_dir][col+1] in enemy:
-            board_buttons[row + single_step_dir][col+1].config(bg="yellow", command=lambda r=row + single_step_dir, c=col+1: pawn_promotion(row, col, r, c, queen))
+            board_buttons[row + single_step_dir][col+1].config(bg="yellow", command=lambda r=row + single_step_dir, c=col+1: pawn_promotion(row, col, r, c, friendly))
             last_move.append([row + single_step_dir, col+1])         
 
         if row + single_step_dir != promotion and col-1 > 0 and board[row + single_step_dir][col-1] in enemy:
             board_buttons[row + single_step_dir][col-1].config(bg="yellow", command=lambda r=row + single_step_dir, c=col-1, p=piece: move_piece(row, col, r, c, p))
             last_move.append([row + single_step_dir, col-1])
         elif row + single_step_dir == promotion and col-1 > 0 and board[row + single_step_dir][col-1] in enemy:
-            board_buttons[row + single_step_dir][col-1].config(bg="yellow", command=lambda r=row + single_step_dir, c=col-1: pawn_promotion(row, col, r, c, queen))
-            last_move.append([row + single_step_dir, col-1])      
-    
+            board_buttons[row + single_step_dir][col-1].config(bg="yellow", command=lambda r=row + single_step_dir, c=col-1: pawn_promotion(row, col, r, c, friendly))
+            last_move.append([row + single_step_dir, col-1])
+
 
     '''
     friendly: the colour of the piece being moved. A piece cannot attack its own colour, so this is used to determine where the piece can move to
@@ -271,7 +267,7 @@ def move_piece(prev_row, prev_col, new_row, new_col, piece):
         wking_castle[0] = False
 
     if piece == "Bk":
-        bking_castle = False
+        bking_castle = [False, False]
     if piece == "Wr" and [prev_row, prev_col] == [0, 7]:
         bking_castle[1] = False                         
     if piece == "Wr" and [prev_row, prev_col] == [0, 0]:
@@ -315,24 +311,65 @@ def castle(prev_krow, prev_kcol, prev_rrow, prev_rcol, new_krow, new_kcol, new_r
     clear_board()
     switch = not switch
 
-def pawn_promotion(prev_row, prev_col, new_row, new_col, qcolour):
-    prev_square = board_buttons[prev_row][prev_col]
-    new_square = board_buttons[new_row][new_col]
-    #resets previous square to original colour, removes piece and command from it
-    prev_square.config(text="",
-                       bg="#eeeed2" if (prev_row + prev_col) % 2 == 0 else "#769656",
-                       command="")
-    #updates new square to have the piece, original colour and command to move it
-    new_square.config(text=pieces[qcolour],
-                      bg="#eeeed2" if (new_row + new_col) % 2 == 0 else "#769656",
-                      command=lambda r=new_row, c=new_col, p=qcolour: piece_view(r, c, p))
-    board[prev_row][prev_col] = ""
-    board[new_row][new_col] = qcolour
+def pawn_promotion(prev_row, prev_col, new_row, new_col, colour):
+    global switch
 
+    promotion_pieces = [
+        colour + "q",
+        colour + "r",
+        colour + "b",
+        colour + "n" 
+    ]
+
+    # Display the four choices on the promotion buttons
+    for i in range(4):
+        promote_buttons[i].config(
+            text=pieces[promotion_pieces[i]],
+            command=lambda p=promotion_pieces[i]: complete_promotion(prev_row, prev_col, new_row, new_col, p),
+            state="normal")
+
+def complete_promotion(prev_row, prev_col, new_row, new_col, chosen_piece):
+    global switch
+
+    # Remove pawn from its previous square
+    board_buttons[prev_row][prev_col].config(
+        text="",
+        bg="#eeeed2" if (prev_row + prev_col) % 2 == 0 else "#769656",
+        command="")
+
+    # Place promoted piece on destination square
+    board_buttons[new_row][new_col].config(
+        text=pieces[chosen_piece],
+        bg="#eeeed2" if (new_row + new_col) % 2 == 0 else "#769656",
+        command=lambda r=new_row, c=new_col, p=chosen_piece:
+            piece_view(r, c, p))
+
+    # Update backend board
+    board[prev_row][prev_col] = ""
+    board[new_row][new_col] = chosen_piece
+
+    # Hide promotion choices
+    for button in promote_buttons:
+        button.config(text="", command="", state="disabled")
+
+    clear_board()
+    switch = not switch
 
 chess_board = tk.Tk()
 chess_board.title("Chess Board")
-chess_board.geometry(f"{8 * square_size}x{8 * square_size}")
+chess_board.geometry(f"{12 * square_size}x{8 * square_size}")
+
+for col in range(4):
+    frame = tk.Frame(chess_board, width=square_size, height=square_size)                                           
+    frame.pack_propagate(False)                                                                                    
+    frame.grid(row=0, column=8+col)                  
+    square = tk.Button(frame,
+                        font=("Segoe UI Symbol", int(0.7 * square_size)),
+                        activebackground="#DFDFDF",
+                        bg="#DFDFDF",
+                        bd=0)
+    square.pack(fill=tk.BOTH, expand=True)
+    promote_buttons.append(square)                                                                                   
 
 #draw board
 def draw_board():
