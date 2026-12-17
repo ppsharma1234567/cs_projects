@@ -8,6 +8,8 @@ TO-DO:
 WORK ON AI
 '''
 
+white_win = False
+black_win = False
 switch = False
 last_move = []
 square_size = 100
@@ -100,7 +102,7 @@ bking_castle = [True, True]
 eval_grid = {"p": pawn_grid, "n": knight_grid, "b": bishop_grid, "r": rook_grid, "q": queen_grid}
 
 def evaluate_position():
-    global board, eval_grid, piece_values
+    global board, eval_grid, piece_values, white_win, black_win
     eval = 0
     
     for row in range(8):
@@ -115,8 +117,53 @@ def evaluate_position():
                     else:
                         eval -= (piece_values[piece_type] + eval_grid[piece_type][7-row][col])
 
-    print(round(eval, 2))
+    
+    if not white_win and not black_win:
+        if eval >= 9:
+            for frame in eval_display:
+                frame.config(bg="white")
+        elif eval >= 6 and eval < 9:
+            for n in range(len(eval_display)):
+                if n == 5:
+                    eval_display[n].config(bg="black")
+                else:
+                    eval_display[n].config(bg="white")
+        elif eval >= 3 and eval < 6:
+            for n in range(len(eval_display)):
+                if n == 5 or n == 4:
+                    eval_display[n].config(bg="black")
+                else:
+                    eval_display[n].config(bg="white")
+        elif eval >= -3 and eval < 3:
+            for n in range(len(eval_display)):
+                if n == 0 or n == 1 or n == 2:
+                    eval_display[n].config(bg="white")
+                else:
+                    eval_display[n].config(bg="black")
+        elif eval >= -6 and eval < -3:
+            for n in range(len(eval_display)):
+                if n == 0 or n == 1:
+                    eval_display[n].config(bg="white")
+                else:
+                    eval_display[n].config(bg="black")
+        elif eval >= -9 and eval < -6:
+            for n in range(len(eval_display)):
+                if n == 0:
+                    eval_display[n].config(bg="white")
+                else:
+                    eval_display[n].config(bg="black")
+        elif eval < -9:
+            for frame in eval_display:
+                        frame.config(bg="black")
 
+    else:
+        print(white_win, black_win)
+        if white_win:
+            for frame in eval_display:
+                frame.config(bg="white") 
+        else:
+            for frame in eval_display:
+                frame.config(bg="black") 
 
 def flip_board():
     global switch
@@ -284,42 +331,42 @@ def piece_view(row, col, piece):
     #Pawn movement
     if piece == "Wp" and not switch:
         pawn_movement(6, 0, -2, -1, "Wp", "W")
-    if piece == "Bp" and switch:
+    if piece == "Bp" and switch == True:
         pawn_movement(1, 7, 2, 1, "Bp", "B")
 
     #King movement
     if piece == "Wk" and not switch:
         king_movement("W", "Wk")
         
-    if piece == "Bk" and switch:
+    if piece == "Bk" and switch == True:
         king_movement("B", "Bk")
 
     #Knight movement
     if piece == "Wn" and not switch:
         knight_movement("W", "Wn")
-    if piece == "Bn" and switch:
+    if piece == "Bn" and switch == True:
         knight_movement("B", "Bn")
 
     #Bishop movement
     if piece == "Wb" and not switch:
         bishop_movement("W", "Wb")
-    if piece == "Bb" and switch:
+    if piece == "Bb" and switch == True:
         bishop_movement("B", "Bb")
 
     #Rook movement
     if piece == "Wr" and not switch:
         rook_movement("W", "Wr")
-    if piece == "Br" and switch:
+    if piece == "Br" and switch == True:
         rook_movement("B", "Br")
 
     #Queen movement
     if piece == "Wq" and not switch:
         queen_movement("W", "Wq")
-    if piece == "Bq" and switch:
+    if piece == "Bq" and switch == True:
         queen_movement("B", "Bq")
 
 def move_piece(prev_row, prev_col, new_row, new_col, piece):
-    global switch, wking_castle, bking_castle
+    global switch, wking_castle, bking_castle, white_win, black_win
     '''
     prev_row and prev_col: row and column of the piece being moved
     new_row and new_col: row and column of the square the piece is being moved to
@@ -329,6 +376,11 @@ def move_piece(prev_row, prev_col, new_row, new_col, piece):
     new_square = board_buttons[new_row][new_col]
 
     #resets previous square to original colour, removes piece and command from it
+    if new_square["text"] == "♚":
+        white_win = True
+    if new_square["text"] == "♔":
+        black_win = True
+
     prev_square.config(text="",
                        bg="#eeeed2" if (prev_row + prev_col) % 2 == 0 else "#769656",
                        command="")
@@ -355,6 +407,8 @@ def move_piece(prev_row, prev_col, new_row, new_col, piece):
     
     clear_board()
     switch = not switch
+    if white_win or black_win:
+        switch = "game over"
     evaluate_position()
     #flip_board()
 
@@ -453,6 +507,13 @@ for col in range(4):
                         bd=0)
     square.pack(fill=tk.BOTH, expand=True)
     promote_buttons.append(square)                                                                                   
+
+eval_display = []
+for row in range(1, 7):
+    frame = tk.Frame(chess_board, width=square_size, height=square_size, bg="white" if row-4 < 0 else "black")
+    frame.pack_propagate(False)
+    frame.grid(row=row, column=8)
+    eval_display.append(frame)                       
 
 #draw board
 def draw_board():
