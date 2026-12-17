@@ -33,10 +33,90 @@ board = [["Br", "Bn", "Bb", "Bq", "Bk", "Bb", "Bn", "Br"],
          ["", "", "", "", "", "", "", ""],
          ["Wp", "Wp", "Wp", "Wp", "Wp", "Wp", "Wp", "Wp"],
          ["Wr", "Wn", "Wb", "Wq", "Wk", "Wb", "Wn", "Wr"]]
+
+#piece values
+piece_values = {"p": 1, "b": 3, "n": 3, "r": 5, "q": 9}
+
+pawn_grid = [
+    [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00],
+    [0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50],
+    [0.10, 0.10, 0.20, 0.30, 0.30, 0.20, 0.10, 0.10],
+    [0.05, 0.05, 0.10, 0.25, 0.25, 0.10, 0.05, 0.05],
+    [0.00, 0.00, 0.00, 0.20, 0.20, 0.00, 0.00, 0.00],
+    [0.05, 0.00, 0.00, 0.10, 0.10, 0.00, 0.00, 0.05],
+    [0.05, 0.10, 0.10, 0.00, 0.00, 0.10, 0.10, 0.05],
+    [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00]
+]
+
+knight_grid = [
+    [0.00, 0.10, 0.40, 0.40, 0.40, 0.40, 0.10, 0.00],
+    [0.10, 0.40, 0.70, 0.80, 0.80, 0.70, 0.40, 0.10],
+    [0.40, 0.80, 0.90, 0.90, 0.90, 0.90, 0.80, 0.40],
+    [0.40, 0.70, 0.90, 1.00, 1.00, 0.90, 0.70, 0.40],
+    [0.40, 0.80, 0.90, 1.00, 1.00, 0.90, 0.80, 0.40],
+    [0.40, 0.70, 0.90, 0.90, 0.90, 0.90, 0.70, 0.40],
+    [0.10, 0.40, 0.70, 0.70, 0.70, 0.70, 0.40, 0.10],
+    [0.00, 0.10, 0.40, 0.40, 0.40, 0.40, 0.10, 0.00]
+]
+
+bishop_grid = [
+    [0.00, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.00],
+    [0.30, 0.80, 0.60, 0.60, 0.60, 0.60, 0.80, 0.30],
+    [0.30, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.30],
+    [0.30, 0.60, 1.00, 1.00, 1.00, 1.00, 0.60, 0.30],
+    [0.30, 0.80, 0.80, 1.00, 1.00, 0.80, 0.80, 0.30],
+    [0.30, 0.60, 0.80, 1.00, 1.00, 0.80, 0.60, 0.30],
+    [0.30, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.30],
+    [0.00, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.00]
+]
+
+rook_grid = [
+    [1.00, 1.00, 1.50, 2.00, 2.00, 1.50, 1.00, 1.00],
+    [1.50, 2.00, 2.00, 2.00, 2.00, 2.00, 2.00, 1.50],
+    [0.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.00],
+    [0.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.00],
+    [0.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.00],
+    [0.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.00],
+    [0.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.00],
+    [1.00, 1.00, 1.50, 2.00, 2.00, 1.50, 1.00, 1.00]
+]
+
+queen_grid = [
+    [0.00, 0.67, 0.67, 1.00, 1.00, 0.67, 0.67, 0.00],
+    [0.67, 1.33, 1.67, 1.33, 1.33, 1.33, 1.33, 0.67],
+    [0.67, 1.67, 1.67, 1.67, 1.67, 1.67, 1.33, 0.67],
+    [1.00, 1.33, 1.67, 1.67, 1.67, 1.67, 1.33, 1.00],
+    [1.33, 1.33, 1.67, 1.67, 1.67, 1.67, 1.33, 1.00],
+    [0.67, 1.33, 1.67, 1.67, 1.67, 1.67, 1.33, 0.67],
+    [0.67, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 0.67],
+    [0.00, 0.67, 0.67, 1.00, 1.00, 0.67, 0.67, 0.00]
+]
+
 board_buttons = [[None] * 8 for _ in range(8)]
 promote_buttons = []
 wking_castle = [True, True]
 bking_castle = [True, True]
+
+eval_grid = {"p": pawn_grid, "n": knight_grid, "b": bishop_grid, "r": rook_grid, "q": queen_grid}
+
+def evaluate_position():
+    global board, eval_grid, piece_values
+    eval = 0
+    
+    for row in range(8):
+        for col in range(8):
+            curr_piece = board[row][col]
+            if curr_piece != "":
+                colour = curr_piece[0]
+                piece_type = curr_piece[1]
+                if piece_type != "k":
+                    if colour == "W":
+                        eval += (piece_values[piece_type] + eval_grid[piece_type][row][col])
+                    else:
+                        eval -= (piece_values[piece_type] + eval_grid[piece_type][7-row][col])
+
+    print(round(eval, 2))
+
 
 def flip_board():
     global switch
@@ -275,6 +355,7 @@ def move_piece(prev_row, prev_col, new_row, new_col, piece):
     
     clear_board()
     switch = not switch
+    evaluate_position()
     #flip_board()
 
 def castle(prev_krow, prev_kcol, prev_rrow, prev_rcol, new_krow, new_kcol, new_rrow, new_rcol, kcolour, rcolour):
@@ -310,6 +391,7 @@ def castle(prev_krow, prev_kcol, prev_rrow, prev_rcol, new_krow, new_kcol, new_r
 
     clear_board()
     switch = not switch
+    evaluate_position()
 
 def pawn_promotion(prev_row, prev_col, new_row, new_col, colour):
     global switch
@@ -354,6 +436,7 @@ def complete_promotion(prev_row, prev_col, new_row, new_col, chosen_piece):
 
     clear_board()
     switch = not switch
+    evaluate_position()
 
 chess_board = tk.Tk()
 chess_board.title("Chess Board")
@@ -404,4 +487,5 @@ def draw_board():
             board_buttons[row][col] = square
 
 draw_board()
+evaluate_position()
 chess_board.mainloop()
