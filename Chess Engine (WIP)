@@ -1,0 +1,510 @@
+import tkinter as tk
+
+board = [["Br", "Bn", "Bb", "Bq", "Bk", "Bb", "Bn", "Br"],
+         ["Bp", "Bp", "Bp", "Bp", "Bp", "Bp", "Bp", "Bp"],
+         ["", "", "", "", "", "", "", ""],
+         ["", "", "", "", "", "", "", ""],
+         ["", "", "", "", "", "", "", ""],
+         ["", "", "", "", "", "", "", ""],
+         ["Wp", "Wp", "Wp", "Wp", "Wp", "Wp", "Wp", "Wp"],
+         ["Wr", "Wn", "Wb", "Wq", "Wk", "Wb", "Wn", "Wr"]]
+
+for row in range(8):
+    for col in range(8):
+        if board[row][col] == "":
+            board[row][col] = "  "
+
+search = 0
+curr_depth = 3
+
+piece_values = {"p": 1, "b": 3, "n": 3, "r": 5, "q": 9, "k": 999}
+
+pawn_grid = [
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    [0.1, 0.1, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1],
+    [0.1, 0.1, 0.2, 0.3, 0.3, 0.2, 0.1, 0.1],
+    [0.1, 0.1, 0.2, 0.3, 0.3, 0.2, 0.1, 0.1],
+    [0.1, 0.1, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1],
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+]
+
+knight_grid = [
+    [-0.5, -0.4, -0.3, -0.3, -0.3, -0.3, -0.4, -0.5],
+    [-0.4, -0.2,  0.0,  0.0,  0.0,  0.0, -0.2, -0.4],
+    [-0.3,  0.0,  0.2,  0.3,  0.3,  0.2,  0.0, -0.3],
+    [-0.3,  0.0,  0.3,  0.5,  0.5,  0.3,  0.0, -0.3],
+    [-0.3,  0.0,  0.3,  0.5,  0.5,  0.3,  0.0, -0.3],
+    [-0.3,  0.0,  0.2,  0.3,  0.3,  0.2,  0.0, -0.3],
+    [-0.4, -0.2,  0.0,  0.0,  0.0,  0.0, -0.2, -0.4],
+    [-0.5, -0.4, -0.3, -0.3, -0.3, -0.3, -0.4, -0.5]
+]
+
+bishop_grid = [
+    [-0.3, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.3],
+    [-0.2,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.2,  0.2,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.2,  0.3,  0.3,  0.2,  0.0, -0.2],
+    [-0.2,  0.0,  0.2,  0.3,  0.3,  0.2,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.2,  0.2,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0, -0.2],
+    [-0.3, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.3]
+]
+
+rook_grid = [
+    [0.2, 0.2, 0.2, 0.3, 0.3, 0.2, 0.2, 0.2],
+    [0.1, 0.1, 0.1, 0.2, 0.2, 0.1, 0.1, 0.1],
+    [0.0, 0.0, 0.0, 0.1, 0.1, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.1, 0.1, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.1, 0.1, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.1, 0.1, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    [-0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1]
+]
+
+queen_grid = [
+    [-0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2],
+    [-0.2,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.1,  0.1,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.2,  0.2,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.2,  0.2,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.1,  0.1,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0, -0.2],
+    [-0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2]
+]
+
+king_grid = [
+    [0.3, 0.3, 0.2, 0.0, 0.0, 0.2, 0.3, 0.3],
+    [0.3, 0.3, 0.2, 0.0, 0.0, 0.2, 0.3, 0.3],
+    [0.2, 0.2, 0.1, -0.1, -0.1, 0.1, 0.2, 0.2],
+    [0.0, 0.0, -0.1, -0.3, -0.3, -0.1, 0.0, 0.0],
+    [-0.1, -0.1, -0.2, -0.4, -0.4, -0.2, -0.1, -0.1],
+    [-0.2, -0.2, -0.3, -0.5, -0.5, -0.3, -0.2, -0.2],
+    [-0.2, -0.2, -0.3, -0.5, -0.5, -0.3, -0.2, -0.2],
+    [-0.2, -0.2, -0.3, -0.5, -0.5, -0.3, -0.2, -0.2]
+]
+
+eval_grid = {"p": pawn_grid, "n": knight_grid, "b": bishop_grid, "r": rook_grid, "q": queen_grid, "k": king_grid}
+
+display_best_move = None
+
+def evaluate_position(board):
+    global eval_grid, piece_values
+    eval = 0
+    
+    for row in range(8):
+        for col in range(8):
+            curr_piece = board[row][col]
+            if curr_piece != "  ":
+                colour = curr_piece[0]
+                piece_type = curr_piece[1]
+                if colour == "W":
+                    eval += (piece_values[piece_type] + eval_grid[piece_type][row][col])
+                else:
+                    eval -= (piece_values[piece_type] + eval_grid[piece_type][7-row][col])
+    return round(eval, 3)
+
+
+def calculate_best_move(input, depth, turn, best_move=None, alpha=-9999999, beta=9999999):
+    global display_best_move, curr_depth
+
+    if depth == 0:
+        return evaluate_position(input)
+
+    if turn == "W":
+        best = -10000
+        new_turn = "B"
+    else:
+        best = 10000
+        new_turn = "W"
+
+    best_move = None
+    
+    for row in range(8):
+        for col in range(8):
+            curr = input[row][col]
+
+            if curr == "  ":
+                continue
+
+            if curr[0] != turn:
+                continue
+
+            def pawn_check(curr):
+                global search
+                nonlocal best, best_move
+
+                if curr[1] == "p":
+                    if curr[0] == "W":
+                        capture = ["Bp", "Br", "Bn", "Bb", "Bq", "Bk"]
+                        start_row = 6
+                        movement = [-1, -2, [-1, 1], [-1, -1]]
+                    else:
+                        capture = ["Wp", "Wr", "Wn", "Wb", "Wq", "Wk"]
+                        start_row = 1
+                        movement = [1, 2, [1, 1], [1, -1]]
+
+                    if (row == start_row) and (input[row + movement[1]][col] == "  ") and (input[row + movement[0]][col] == "  "):
+                        new_board = [r[:] for r in input]
+                        new_board[row][col] = "  "
+                        new_board[row + movement[1]][col] = curr
+                        search += 1
+
+                        val = calculate_best_move(new_board, depth-1, new_turn)
+
+                        if turn == "W" and val > best:
+                            best = val
+                            if depth == curr_depth:
+                                best_move = [[row, col], [row + movement[1], col]]
+                        if turn == "B" and val < best:
+                            best = val
+                            if depth == curr_depth:
+                                best_move = [[row, col], [row + movement[1], col]]
+                            
+                        if turn == "W":
+                            new_alpha = max(alpha, val)
+                            if beta <= new_alpha:
+                                break
+                            return evaluate_position(input)
+                        else:
+                            new_beta = min(beta, val)
+                            if new_beta <= alpha:
+                                break
+                            return evaluate_position(input)
+                                                
+                        
+                        
+                    if (0 <= row + movement[0] <= 7) and input[row + movement[0]][col] == "  ":
+                        new_board = [r[:] for r in input]
+                        new_board[row][col] = "  "
+                        new_board[row + movement[0]][col] = curr
+                        search += 1
+
+                        val = calculate_best_move(new_board, depth-1, new_turn)
+                        
+                        if turn == "W" and val > best:
+                            best = val
+                            if depth == curr_depth:
+                                best_move = [[row, col], [row + movement[0], col]]
+                        if turn == "B" and val < best:
+                            best = val
+                            if depth == curr_depth:
+                                best_move = [[row, col], [row + movement[0], col]]
+
+                    new_row = row + movement[2][0]
+                    new_col = col + movement[2][1]
+
+                    if 0 <= new_row <= 7 and 0 <= new_col <= 7 and input[new_row][new_col] in capture:
+                        new_board = [r[:] for r in input]
+                        new_board[row][col] = "  "
+                        new_board[new_row][new_col] = curr
+                        search += 1
+
+                        val = calculate_best_move(new_board, depth-1, new_turn)
+
+                        if turn == "W" and val > best:
+                            best = val
+                            if depth == curr_depth:
+                                best_move = [[row, col], [new_row, new_col]]
+                        if turn == "B" and val < best:
+                            best = val
+                            if depth == curr_depth:
+                                best_move = [[row, col], [new_row, new_col]]
+
+                    new_row = row + movement[3][0]
+                    new_col = col + movement[3][1]
+
+                    if 0 <= new_row <= 7 and 0 <= new_col <= 7 and input[new_row][new_col] in capture:
+                        new_board = [r[:] for r in input]
+                        new_board[row][col] = "  "
+                        new_board[new_row][new_col] = curr
+                        search += 1
+
+                        val = calculate_best_move(new_board, depth-1, new_turn)
+                                                
+                        if turn == "W" and val > best:
+                            best = val
+                            if depth == curr_depth:
+                                best_move = [[row, col], [new_row, new_col]]
+                        if turn == "B" and val < best:
+                            best = val
+                            if depth == curr_depth:
+                                best_move = [[row, col], [new_row, new_col]]
+
+            #knight
+            def knight_check(curr):
+                global search
+                nonlocal best, best_move
+
+                if curr[1] == "n":
+                    movement = [(2, 1), (2, -1), (-2, 1), (-2, -1),
+                                (1, 2), (1, -2), (-1, 2), (-1, -2)]
+                    if curr[0] == "W":
+                        capture = ["  ", "Bp", "Br", "Bn", "Bb", "Bq", "Bk"]
+                    else:
+                        capture = ["  ", "Wp", "Wr", "Wn", "Wb", "Wq", "Wk"]
+                    for move in movement:
+                        new_row = row + move[0]
+                        new_col = col + move[1]
+                        if 0 <= new_row <= 7 and 0 <= new_col <= 7 and input[new_row][new_col] in capture:
+                            new_board = [r[:] for r in input]
+                            new_board[row][col] = "  "
+                            new_board[new_row][new_col] = curr
+                            search += 1                
+                            
+                            val = calculate_best_move(new_board, depth-1, new_turn)
+                                                    
+                            if turn == "W" and val > best:
+                                best = val
+                                if depth == curr_depth:
+                                    best_move = [[row, col], [new_row, new_col]]
+                            if turn == "B" and val < best:
+                                best = val
+                                if depth == curr_depth:
+                                    best_move = [[row, col], [new_row, new_col]]
+
+            #bishop
+            def bishop_check(curr):
+                global search
+                nonlocal best, best_move
+                
+                if curr[1] in ["b", "q"]:
+                    if curr[0] == "W":
+                        capture = ["  ", "Bp", "Br", "Bn", "Bb", "Bq", "Bk"]
+                    else:
+                        capture = ["  ", "Wp", "Wr", "Wn", "Wb", "Wq", "Wk"]
+                    movement = [(1, 1), (1, -1), (-1, 1), (-1, -1)]
+                    for move in movement:
+                        new_row = row + move[0]
+                        new_col = col + move[1]
+                        while 0 <= new_row <= 7 and 0 <= new_col <= 7 and input[new_row][new_col] in capture:
+                            new_board = [r[:] for r in input]
+
+                            if new_board[new_row][new_col] not in capture:
+                                break
+
+                            if 0 <= new_row <= 7 and 0 <= new_col <= 7 and input[new_row][new_col] in capture:
+                                target = new_board[new_row][new_col]
+
+                                new_board[row][col] = "  "
+                                new_board[new_row][new_col] = curr
+                                
+                                search += 1
+                                val = calculate_best_move(new_board, depth-1, new_turn)
+                                                        
+                                if turn == "W" and val > best:
+                                    best = val
+                                    if depth == curr_depth:
+                                        best_move = [[row, col], [new_row, new_col]]
+                                if turn == "B" and val < best:
+                                    best = val
+                                    if depth == curr_depth:
+                                        best_move = [[row, col], [new_row, new_col]]
+
+                                if target != "  ":
+                                    break
+                            
+                            new_row += move[0]
+                            new_col += move[1]
+
+            #rook
+            def rook_check(curr):
+                global search
+                nonlocal best, best_move
+
+                if curr[1] in ["r", "q"]:
+                    if curr[0] == "W":
+                        capture = ["  ", "Bp", "Br", "Bn", "Bb", "Bq", "Bk"]
+                    else:
+                        capture = ["  ", "Wp", "Wr", "Wn", "Wb", "Wq", "Wk"]
+                    movement = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                    for move in movement:
+                        new_row = row + move[0]
+                        new_col = col + move[1]
+                        while 0 <= new_row <= 7 and 0 <= new_col <= 7 and input[new_row][new_col] in capture:
+                            new_board = [r[:] for r in input]
+
+                            if new_board[new_row][new_col] not in capture:
+                                break
+
+                            if 0 <= new_row <= 7 and 0 <= new_col <= 7 and input[new_row][new_col] in capture:
+                                target = new_board[new_row][new_col]
+
+                                new_board[row][col] = "  "
+                                new_board[new_row][new_col] = curr               
+                                
+                                search += 1
+                                val = calculate_best_move(new_board, depth-1, new_turn)
+                                                        
+                                if turn == "W" and val > best:
+                                    best = val
+                                    if depth == curr_depth:
+                                        best_move = [[row, col], [new_row, new_col]]
+                                if turn == "B" and val < best:
+                                    best = val
+                                    if depth == curr_depth:
+                                        best_move = [[row, col], [new_row, new_col]]
+
+                                if target != "  ":
+                                    break
+                            
+                            new_row += move[0]
+                            new_col += move[1]
+
+            #queen
+            def queen_check(curr):
+                bishop_check(curr)
+                rook_check(curr)
+
+            #king
+            def king_check(curr):
+                global search
+                nonlocal best, best_move
+
+                if curr[1] == "k":
+                    movement = [(1, 0), (-1, 0), (0, 1), (0, -1),
+                                (1, 1), (1, -1), (-1, 1), (-1, -1)]
+                    if curr[0] == "W":
+                        capture = ["  ", "Bp", "Br", "Bn", "Bb", "Bq", "Bk"]
+                    else:
+                        capture = ["  ", "Wp", "Wr", "Wn", "Wb", "Wq", "Wk"]
+                    for move in movement:
+                        new_row = row + move[0]
+                        new_col = col + move[1]
+                        if 0 <= new_row <= 7 and 0 <= new_col <= 7 and input[new_row][new_col] in capture:
+                            new_board = [r[:] for r in input]
+                            new_board[row][col] = "  "
+                            new_board[new_row][new_col] = curr
+                            search += 1            
+
+                            val = calculate_best_move(new_board, depth-1, new_turn)
+                                                    
+                            if turn == "W" and val > best:
+                                best = val
+                                if depth == curr_depth:
+                                    best_move = [[row, col], [new_row, new_col]]
+                            if turn == "B" and val < best:
+                                best = val
+                                if depth == curr_depth:
+                                    best_move = [[row, col], [new_row, new_col]]
+
+            if curr[1] == "p":
+                pawn_check(curr)
+            if curr[1] == "n":
+                knight_check(curr)
+            if curr[1] == "b":
+                bishop_check(curr)
+            if curr[1] == "r":
+                rook_check(curr)
+            if curr[1] == "q":
+                queen_check(curr)
+            if curr[1] == "k":
+                king_check(curr)
+
+    if depth == curr_depth:
+        display_best_move = best_move
+
+    return best
+
+pieces = {
+    "Wn": "♘",
+    "Wr": "♖",
+    "Wb": "♗",
+    "Wq": "♕",
+    "Wk": "♔",
+    "Wp": "♙",
+    "Bn": "♞",
+    "Br": "♜",
+    "Bb": "♝",
+    "Bq": "♛",
+    "Bk": "♚",
+    "Bp": "♟"
+}
+board_buttons = [[None]*8 for _ in range(8)]
+square_size = 100
+chess_board = tk.Tk()
+chess_board.title("Chess Board")
+chess_board.geometry("800x800")
+#draw board
+
+def draw_board():
+    for row in range(8):
+        for col in range(8):
+            color = "#eeeed2" if (row + col) % 2 == 0 else "#769656"
+            #frame is used to force the button's size to be continuous and unchanging
+            frame = tk.Frame(chess_board, width=square_size, height=square_size)
+            #stops button from allowing frame to stretch to fit the button's size, which would cause the board to be uneven
+            frame.pack_propagate(False)
+            frame.grid(row=row, column=col)
+
+            #assigns command if the button contains a piece according to board
+            if board[row][col] in pieces: 
+                square = tk.Button(frame,
+                                font=("Segoe UI Symbol", int(0.7 * square_size)),
+                                activebackground=color,
+                                text=pieces[board[row][col]],
+                                bg=color,
+                                bd=0)
+            else:
+                square = tk.Button(frame,
+                                font=("Segoe UI Symbol", int(0.7 * square_size)),
+                                activebackground=color,
+                                text="",
+                                bg=color,
+                                bd=0)
+
+            #forces the button to fill the frame, which is used to force the button's size to be continuous and unchanging
+            square.pack(fill=tk.BOTH, expand=True)
+            board_buttons[row][col] = square
+
+draw_board()
+
+
+turns = 0
+
+def play_turn():
+    global turns, search
+
+    if turns >= 20:
+        return
+
+    if turns % 2 == 0:
+        now = "W"
+    else:
+        now = "B"
+
+    print(calculate_best_move(board, curr_depth, now))
+    print(curr_depth, search)
+    print(display_best_move)
+
+    if display_best_move is None:
+        print("No move found!")
+        return
+
+    start_row, start_col = display_best_move[0]
+    end_row, end_col = display_best_move[1]
+
+    curr = board[start_row][start_col]
+    board[start_row][start_col] = "  "
+    board[end_row][end_col] = curr
+
+    for row in range(8):
+        for col in range(8):
+            curr = board[row][col]
+
+            if curr != "  ":
+                board_buttons[row][col]["text"] = pieces[curr]
+            else:
+                board_buttons[row][col]["text"] = ""
+
+    search = 0
+    turns += 1
+
+    chess_board.after(500, play_turn)
+
+
+play_turn()
+chess_board.mainloop()
+
+chess_board.mainloop()
