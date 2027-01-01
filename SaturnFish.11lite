@@ -1,0 +1,638 @@
+board =[
+['Br', 'Bn', 'Bb', 'Bq', 'Bk', 'Bb', 'Bn', 'Br'],
+['Bp', 'Bp', 'Bp', 'Bp', 'Bp', 'Bp', 'Bp', 'Bp'],
+['  ', '  ', '  ', '  ', '  ', '  ', '  ', '  '],
+['  ', '  ', '  ', '  ', '  ', '  ', '  ', '  '],
+['  ', '  ', '  ', '  ', '  ', '  ', '  ', '  '],
+['  ', '  ', '  ', '  ', '  ', '  ', '  ', '  '],
+['Wp', 'Wp', 'Wp', 'Wp', 'Wp', 'Wp', 'Wp', 'Wp'],
+['Wr', 'Wn', 'Wb', 'Wq', 'Wk', 'Wb', 'Wn', 'Wr'],
+]
+
+def find_king(board, colour):
+    king = colour + "k"
+    for row in range(8):
+        for col in range(8):
+            if board[row][col] == king:
+                return [row, col]
+
+kings_pos = {"W": [7, 4], "B": [0, 4]}
+moved = set()
+history = []
+# (king+rook_row, king_old, king_new, rook_old, rook_new)
+CASTLES = {"WkC": (7, 4, 6, 7, 5), "WqC": (7, 4, 2, 0, 3),
+           "BkC": (0, 4, 6, 7, 5), "BqC": (0, 4, 2, 0, 3)}
+
+for row in range(8):
+    for col in range(8):
+        if board[row][col] == "":
+            board[row][col] = "  "
+
+piece_values = {"p": 1, "b": 3, "n": 3, "r": 5, "q": 9, "k": 999}
+
+pawn_grid = [
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    [0.1, 0.1, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1],
+    [0.1, 0.1, 0.2, 0.3, 0.3, 0.2, 0.1, 0.1],
+    [0.1, 0.1, 0.2, 0.5, 0.5, 0.2, 0.1, 0.1],
+    [0.1, 0.1, 0.1, 0.2, 0.2, 0.1, 0.1, 0.1],
+    [0.0, 0.0, 0.0, -0.2, -0.2, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+]
+
+knight_grid = [
+    [-0.5, -0.4, -0.3, -0.3, -0.3, -0.3, -0.4, -0.5],
+    [-0.4, -0.2,  0.0,  0.0,  0.0,  0.0, -0.2, -0.4],
+    [-0.3,  0.0,  0.2,  0.3,  0.3,  0.2,  0.0, -0.3],
+    [-0.3,  0.0,  0.3,  0.5,  0.5,  0.3,  0.0, -0.3],
+    [-0.3,  0.0,  0.3,  0.5,  0.5,  0.3,  0.0, -0.3],
+    [-0.3,  0.0,  0.2,  0.3,  0.3,  0.2,  0.0, -0.3],
+    [-0.4, -0.2,  0.0,  0.0,  0.0,  0.0, -0.2, -0.4],
+    [-0.5, -0.4, -0.3, -0.3, -0.3, -0.3, -0.4, -0.5]
+]
+
+bishop_grid = [
+    [-0.3, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.3],
+    [-0.2,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.2,  0.2,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.2,  0.3,  0.3,  0.2,  0.0, -0.2],
+    [-0.2,  0.0,  0.2,  0.3,  0.3,  0.2,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.2,  0.2,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0, -0.2],
+    [-0.3, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.3]
+]
+
+rook_grid = [
+    [0.2, 0.2, 0.2, 0.3, 0.3, 0.2, 0.2, 0.2],
+    [0.1, 0.1, 0.1, 0.2, 0.2, 0.1, 0.1, 0.1],
+    [0.0, 0.0, 0.0, 0.1, 0.1, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.1, 0.1, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.1, 0.1, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.1, 0.1, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    [-0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1]
+]
+
+queen_grid = [
+    [-0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2],
+    [-0.2,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.1,  0.1,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.2,  0.2,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.2,  0.2,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.1,  0.1,  0.1,  0.1,  0.0, -0.2],
+    [-0.2,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0, -0.2],
+    [-0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2]
+]
+
+king_grid = [
+    [-0.2, -0.2, -0.3, -0.5, -0.5, -0.3, -0.2, -0.2],
+    [-0.2, -0.2, -0.3, -0.5, -0.5, -0.3, -0.2, -0.2],
+    [-0.2, -0.2, -0.3, -0.5, -0.5, -0.3, -0.2, -0.2],
+    [-0.1, -0.1, -0.2, -0.4, -0.4, -0.2, -0.1, -0.1],
+    [0.0, 0.0, -0.1, -0.3, -0.3, -0.1, 0.0, 0.0],
+    [0.2, 0.2, 0.1, -0.1, -0.1, 0.1, 0.2, 0.2],
+    [0.3, 0.3, 0.2, 0.0, 0.0, 0.2, 0.3, 0.3],
+    [0.3, 0.3, 0.2, 0.0, 0.0, 0.2, 0.3, 0.3]    
+]
+
+eval_grid = {"p": pawn_grid, "n": knight_grid, "b": bishop_grid, "r": rook_grid, "q": queen_grid, "k": king_grid}
+
+
+def evaluate(board):
+    global eval_grid, piece_values
+    eval = 0
+    
+    for row in range(8):
+        for col in range(8):
+            curr_piece = board[row][col]
+            if curr_piece != "  ":
+                colour = curr_piece[0]
+                piece_type = curr_piece[1]
+                if colour == "W":
+                    eval += (piece_values[piece_type] + eval_grid[piece_type][row][col])
+                else:
+                    eval -= (piece_values[piece_type] + eval_grid[piece_type][7-row][col])
+    return round(eval, 3)
+
+# calculate legal moves ====================================================
+
+KNIGHT_MOVES = [(2, 1), (2, -1), (-2, 1), (-2, -1),
+                (1, 2), (1, -2), (-1, 2), (-1, -2)]
+BISHOP_MOVES = [(1, 1), (1, -1), (-1, 1), (-1, -1)]
+ROOK_MOVES = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+KING_MOVES = ROOK_MOVES + BISHOP_MOVES
+PAWN_MOVES = {"W": [-1, -2, (-1, 1), (-1, -1)],
+              "B": [1, 2, (1, 1), (1, -1)]}
+
+legal_moves = []
+
+def pawn_check(curr, board, row, col):
+    snippet = []
+
+    if curr[1] == "p":
+        if curr[0] == "W":
+            capture = ["Bp", "Br", "Bn", "Bb", "Bq"]
+            start_row = 6
+            movement = PAWN_MOVES[curr[0]]
+        else:
+            capture = ["Wp", "Wr", "Wn", "Wb", "Wq"]
+            start_row = 1
+            movement = PAWN_MOVES[curr[0]]
+
+        new_row = row + movement[1]
+
+        if (row == start_row) and (board[new_row][col] == "  ") and (board[row + movement[0]][col] == "  "):
+            snippet.append([[row, col], [new_row, col]])
+
+        new_row = row + movement[0]
+
+        if (0 <= new_row <= 7) and board[new_row][col] == "  ":
+            if curr[0] == "W" and new_row == 0:
+                snippet.append([[row, col], [new_row, col, "Wq"]])
+                snippet.append([[row, col], [new_row, col, "Wb"]])
+                snippet.append([[row, col], [new_row, col, "Wr"]])
+                snippet.append([[row, col], [new_row, col, "Wn"]])
+
+            elif curr[0] == "B" and new_row == 7:
+                snippet.append([[row, col], [new_row, col, "Bq"]])
+                snippet.append([[row, col], [new_row, col, "Bb"]])
+                snippet.append([[row, col], [new_row, col, "Br"]])
+                snippet.append([[row, col], [new_row, col, "Bn"]])
+
+            else:
+                snippet.append([[row, col], [new_row, col]])
+
+        new_row = row + movement[2][0]
+        new_col = col + movement[2][1]
+
+        if 0 <= new_row <= 7 and 0 <= new_col <= 7 and board[new_row][new_col] in capture:
+            if curr[0] == "W" and new_row == 0:
+                snippet.append([[row, col], [new_row, new_col, "Wq"]])
+                snippet.append([[row, col], [new_row, new_col, "Wb"]])
+                snippet.append([[row, col], [new_row, new_col, "Wr"]])
+                snippet.append([[row, col], [new_row, new_col, "Wn"]])
+            
+            elif curr[0] == "B" and new_row == 7:
+                snippet.append([[row, col], [new_row, new_col, "Bq"]])
+                snippet.append([[row, col], [new_row, new_col, "Bb"]])
+                snippet.append([[row, col], [new_row, new_col, "Br"]])
+                snippet.append([[row, col], [new_row, new_col, "Bn"]])
+            
+            else:
+                snippet.append([[row, col], [new_row, new_col]])
+
+        new_row = row + movement[3][0]
+        new_col = col + movement[3][1]
+
+        if 0 <= new_row <= 7 and 0 <= new_col <= 7 and board[new_row][new_col] in capture:
+            if curr[0] == "W" and new_row == 0:
+                snippet.append([[row, col], [new_row, new_col, "Wq"]])
+                snippet.append([[row, col], [new_row, new_col, "Wb"]])
+                snippet.append([[row, col], [new_row, new_col, "Wr"]])
+                snippet.append([[row, col], [new_row, new_col, "Wn"]])
+            
+            elif curr[0] == "B" and new_row == 7:
+                snippet.append([[row, col], [new_row, new_col, "Bq"]])
+                snippet.append([[row, col], [new_row, new_col, "Bb"]])
+                snippet.append([[row, col], [new_row, new_col, "Br"]])
+                snippet.append([[row, col], [new_row, new_col, "Bn"]])
+            
+            else:
+                snippet.append([[row, col], [new_row, new_col]])
+
+    return snippet
+
+def knight_check(curr, board, row, col):
+    snippet = []
+
+    if curr[1] == "n":
+
+        if curr[0] == "W":
+            capture = ["  ", "Bp", "Br", "Bn", "Bb", "Bq"]
+        else:
+            capture = ["  ", "Wp", "Wr", "Wn", "Wb", "Wq"]
+
+        for move in KNIGHT_MOVES:
+
+            new_row = row + move[0]
+            new_col = col + move[1]
+
+            if 0 <= new_row <= 7 and 0 <= new_col <= 7 and board[new_row][new_col] in capture:
+                snippet.append([[row, col], [new_row, new_col]])
+
+    return snippet
+
+def bishop_check(curr, board, row, col):
+    snippet = []
+
+    if curr[1] in ["b", "q"]:
+
+        if curr[0] == "W":
+            capture = ["  ", "Bp", "Br", "Bn", "Bb", "Bq"]
+        else:
+            capture = ["  ", "Wp", "Wr", "Wn", "Wb", "Wq"]
+
+        movement = BISHOP_MOVES
+
+        for move in movement:
+
+            new_row = row + move[0]
+            new_col = col + move[1]
+
+            while 0 <= new_row <= 7 and 0 <= new_col <= 7 and board[new_row][new_col] in capture:
+
+                if board[new_row][new_col] != "  ":
+                    snippet.append([[row, col], [new_row, new_col]])
+                    break
+
+                snippet.append([[row, col], [new_row, new_col]])
+
+                new_row += move[0]
+                new_col += move[1]
+
+    return snippet
+
+def rook_check(curr, board, row, col):
+    snippet = []
+
+    if curr[1] in ["r", "q"]:
+
+        if curr[0] == "W":
+            capture = ["  ", "Bp", "Br", "Bn", "Bb", "Bq"]
+        else:
+            capture = ["  ", "Wp", "Wr", "Wn", "Wb", "Wq"]
+
+        movement = ROOK_MOVES
+
+        for move in movement:
+
+            new_row = row + move[0]
+            new_col = col + move[1]
+
+            while 0 <= new_row <= 7 and 0 <= new_col <= 7 and board[new_row][new_col] in capture:
+
+                if board[new_row][new_col] != "  ":
+                    snippet.append([[row, col], [new_row, new_col]])
+                    break
+
+                snippet.append([[row, col], [new_row, new_col]])
+
+                new_row += move[0]
+                new_col += move[1]
+
+    return snippet
+
+def queen_check(curr, board, row, col):
+    snippet = []
+
+    diagonals = bishop_check(curr, board, row, col)
+    straights = rook_check(curr, board, row, col)
+
+    for move in diagonals:
+        snippet.append(move)
+    for move in straights:
+        snippet.append(move)
+
+    return snippet
+
+def king_check(curr, board, row, col):
+    snippet = []
+    colour = curr[0]
+    home = 7 if colour == "W" else 0
+
+    for dr, dc in KING_MOVES:
+        r, c = row + dr, col + dc
+        if 0 <= r <= 7 and 0 <= c <= 7 and board[r][c][0] != colour and board[r][c][1] != "k":
+            snippet.append([[row, col], [r, c]])
+
+    if (row, col) == (home, 4) and (home, 4) not in moved and not is_square_attacked(board, [home, 4], colour):
+        rook = colour + "r"
+
+        if ((home, 7) not in moved and board[home][7] == rook
+                and board[home][5] == "  " and board[home][6] == "  "
+                and not is_square_attacked(board, [home, 5], colour)):
+            snippet.append([[row, col], [home, 6, colour + "kC"]])
+
+        if ((home, 0) not in moved and board[home][0] == rook
+                and board[home][1] == "  " and board[home][2] == "  " and board[home][3] == "  "
+                and not is_square_attacked(board, [home, 3], colour)):
+            snippet.append([[row, col], [home, 2, colour + "qC"]])
+
+    return snippet
+
+def calculate_legal_moves(board, turn):
+    curr_legal = []
+    
+    for row in range(8):
+        for col in range(8):
+            curr = board[row][col]
+
+            if curr == "  " or (curr[0] != turn):
+                continue
+
+            if curr[1] == "p":
+                moves = pawn_check(curr, board, row, col)
+                for move in moves:
+                    curr_legal.append(move)
+                
+            if curr[1] == "n":
+                moves = knight_check(curr, board, row, col)
+                for move in moves:
+                    curr_legal.append(move)
+
+            if curr[1] == "b":
+                moves = bishop_check(curr, board, row, col)
+                for move in moves:
+                    curr_legal.append(move)
+
+            if curr[1] == "r":
+                moves = rook_check(curr, board, row, col)
+                for move in moves:
+                    curr_legal.append(move)
+
+            if curr[1] == "q":
+                moves = queen_check(curr, board, row, col)
+                for move in moves:
+                    curr_legal.append(move)
+
+            if curr[1] == "k":
+                moves = king_check(curr, board, row, col)
+                for move in moves:
+                    curr_legal.append(move)
+
+    return curr_legal
+
+def make_move(move):
+    start, end = move[0], move[1]
+    piece = board[start[0]][start[1]]
+    captured = board[end[0]][end[1]]
+
+    added = {(start[0], start[1]), (end[0], end[1])} - moved
+    moved.update(added)
+    history.append(added)
+
+    if len(end) == 3 and len(end[2]) == 3:   # castling
+        row, k_from, k_to, r_from, r_to = CASTLES[end[2]]
+        board[row][k_to], board[row][k_from] = board[row][k_from], "  "
+        board[row][r_to], board[row][r_from] = board[row][r_from], "  "
+        kings_pos[piece[0]] = [row, k_to]
+        return end[2], "  "
+
+    board[start[0]][start[1]] = "  "
+    board[end[0]][end[1]] = end[2] if len(end) == 3 else piece
+
+    if piece[1] == "k":
+        kings_pos[piece[0]] = [end[0], end[1]]
+
+    return piece, captured
+
+def undo_move(move, attacker, captured_piece):
+    moved.difference_update(history.pop())
+
+    if attacker in CASTLES:
+        row, k_from, k_to, r_from, r_to = CASTLES[attacker]
+        board[row][k_from], board[row][k_to] = board[row][k_to], "  "
+        board[row][r_from], board[row][r_to] = board[row][r_to], "  "
+        kings_pos[attacker[0]] = [row, k_from]
+        return
+
+    start, end = move[0], move[1]
+    board[start[0]][start[1]] = attacker
+    board[end[0]][end[1]] = captured_piece
+
+    if attacker[1] == "k":
+        kings_pos[attacker[0]] = [start[0], start[1]]
+
+    if attacker == "WkC":
+        board[7][4] = "Wk"
+        board[7][5] = "  "
+        board[7][6] = "  "
+        board[7][7] = "Wr"
+        kings_pos["W"] = [7, 4]
+        return
+
+    if attacker == "BkC":
+        board[0][4] = "Bk"
+        board[0][5] = "  "
+        board[0][6] = "  "
+        board[0][7] = "Br"
+        kings_pos["B"] = [0, 4]
+        return
+
+    if attacker == "WqC":
+        board[7][4] = "Wk"
+        board[7][3] = "  "
+        board[7][2] = "  "
+        board[7][0] = "Wr"
+        kings_pos["W"] = [7, 4]
+        return
+
+    if attacker == "BqC":
+        board[0][4] = "Bk"
+        board[0][3] = "  "
+        board[0][2] = "  "
+        board[0][0] = "Br"
+        kings_pos["B"] = [0, 4]
+        return
+
+    start = move[0]
+    end = move[1]
+
+    board[end[0]][end[1]] = captured_piece
+    board[start[0]][start[1]] = attacker
+
+    if attacker[1] == "k":
+        kings_pos[attacker[0]] = [start[0], start[1]]
+
+def is_square_attacked(board, king_pos, king_colour):
+    if king_colour == "W":
+        enemy = "B"
+    else:
+        enemy = "W"
+
+    #pawn check
+    if king_colour == "W":
+        pawn_movement = [(-1, -1), (-1, 1)]
+    else:
+        pawn_movement = [(1, -1), (1, 1)]
+    for move in pawn_movement:
+        row = king_pos[0] + move[0]
+        col = king_pos[1] + move[1]
+        if (0 <= row <= 7) and (0 <= col <= 7) and (board[row][col] == enemy + "p"):
+            return True
+
+    #knight check
+    for move in KNIGHT_MOVES:
+        row = king_pos[0] + move[0]
+        col = king_pos[1] + move[1]
+        if (0 <= row <= 7) and (0 <= col <= 7) and board[row][col] == enemy + "n":
+            return True
+
+    #bishop + queen check
+    for move in BISHOP_MOVES:
+        row = king_pos[0]
+        col = king_pos[1]
+
+        for _ in range(7):
+            row += move[0]
+            col += move[1]
+
+            if not((0 <= row <= 7) and (0 <= col <= 7)):
+                break
+
+            if board[row][col] != "  ":
+                if ((board[row][col] == enemy + "b") or (board[row][col] == enemy + "q")):
+                    return True
+                break
+
+    #rook + queen check
+    for move in ROOK_MOVES:
+        row = king_pos[0]
+        col = king_pos[1]
+
+        for _ in range(7):
+            row += move[0]
+            col += move[1]
+
+            if not((0 <= row <= 7) and (0 <= col <= 7)):
+                break
+
+            if board[row][col] != "  ":
+                if ((board[row][col] == enemy + "r") or (board[row][col] == enemy + "q")):
+                    return True
+                break
+
+    #king check
+    king_movement = KING_MOVES
+
+    for move in king_movement:
+        row = king_pos[0] + move[0]
+        col = king_pos[1] + move[1]
+        if (0 <= row <= 7) and (0 <= col <= 7) and (board[row][col] == enemy + "k"):
+            return True
+
+    return False
+
+def stalemate_check(curr_turn, board, depth):
+    global mates, stalemates, mates, kings_pos
+
+    king_pos = kings_pos[curr_turn]
+    king_attacked = is_square_attacked(board, king_pos, curr_turn)
+
+    if king_attacked:
+        mates += 1
+        if curr_turn == "W":
+            return -9999 - depth
+        else:
+            return 9999 + depth
+    else:
+        stalemates += 1
+        return 0
+
+#===========================================================================
+chosen_depth = 7
+scenarios = 0
+mates = 0
+stalemates = 0
+
+def score_moves(board, move):
+    if len(move[1]) == 3 and len(move[1][2]) == 3:
+        return 1
+
+    start = move[0]
+    end = move[1]
+    attacker = board[start[0]][start[1]]
+    attacked = board[end[0]][end[1]]
+    
+    if attacked == "  " and len(end) != 3:
+        grid = eval_grid[attacker[-1]]
+        row1, row2 = start[0], end[0]
+
+        if attacker[0] == "B":
+            row1, row2 = 7-row1, 7-row2
+
+        score = grid[row2][end[1]] - grid[row1][start[1]]
+        return score
+        
+
+    if len(end) == 3:
+        score = 1000 + piece_values[end[-1][1]]
+        return score
+
+    attacker = piece_values[attacker[-1]]
+    attacked = piece_values[attacked[-1]]
+    score = attacked*10 - attacker + 1000
+
+    return score
+
+def minimax(depth, player, alpha, beta, root=False):
+    global scenarios, best_move, chosen_depth, board, kings_pos
+    #var alpha: the best possible score for white. Black will not want to search any branches which have a higher alpha than a previous one
+    #var beta: the best possible score for black. White will not want to search any branches which have a lower beta than a previous one
+
+    if root:
+        scenarios = 0
+
+    found_legal = False
+    moves = calculate_legal_moves(board, player)
+
+    if depth == 0:
+
+        for move in moves:
+            start, end = make_move(move)
+            king_pos = kings_pos[player]
+            attacked = is_square_attacked(board, king_pos, player)      
+            undo_move(move, start, end)
+
+            if not attacked:
+                return evaluate(board)
+            
+        return stalemate_check(player, board, depth)
+
+    moves.sort(key=lambda move: score_moves(board, move), reverse=True)
+        
+    #var best: shows what the best evaluation for the opposite person will be. We want the eval to be as high (for white) or as low (for black) as possible
+    if player == "W":
+        best = -float("inf")
+        next_player = "B"
+    else:
+        best = float("inf")
+        next_player = "W"
+    
+    for move in moves:
+        start, end = make_move(move)
+
+        king_pos = kings_pos[player]
+
+        if is_square_attacked(board, king_pos, player):
+            undo_move(move, start, end)
+            continue
+
+        scenarios += 1 
+        found_legal = True
+        eval = minimax(depth-1, next_player, alpha, beta)
+        undo_move(move, start, end)
+
+        if player == "W":
+            alpha = max(alpha, eval)
+        else:
+            beta = min(beta, eval)
+
+        if player == "W" and best < eval:
+            best = eval
+            if root:
+                best_move = move
+
+        if player == "B" and best > eval:
+            best = eval
+            if root:
+                best_move = move
+
+        if beta <= alpha:
+            break
+
+    if not found_legal:
+        return stalemate_check(player, board, depth)
+
+    return best
