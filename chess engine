@@ -1,0 +1,325 @@
+import time
+import tkinter as tk
+import chess_engine as engine
+import time
+
+white_win = False
+black_win = False
+switch = False
+last_move = []
+square_size = 100
+pieces = {
+    "Wn": "♘",
+    "Wr": "♖",
+    "Wb": "♗",
+    "Wq": "♕",
+    "Wk": "♔",
+    "Wp": "♙",
+    "Bn": "♞",
+    "Br": "♜",
+    "Bb": "♝",
+    "Bq": "♛",
+    "Bk": "♚",
+    "Bp": "♟"
+}
+board = [["Br", "Bn", "Bb", "Bq", "Bk", "Bb", "Bn", "Br"],
+         ["Bp", "Bp", "Bp", "Bp", "Bp", "Bp", "Bp", "Bp"],
+         ["", "", "", "", "", "", "", ""],
+         ["", "", "", "", "", "", "", ""],
+         ["", "", "", "", "", "", "", ""],
+         ["", "", "", "", "", "", "", ""],
+         ["Wp", "Wp", "Wp", "Wp", "Wp", "Wp", "Wp", "Wp"],
+         ["Wr", "Wn", "Wb", "Wq", "Wk", "Wb", "Wn", "Wr"]]
+engine.board = [[p if p else "  " for p in row] for row in board]
+engine.chosen_depth = 5
+
+#piece values
+piece_values = {"p": 1, "b": 3, "n": 3, "r": 5, "q": 9}
+
+pawn_grid = [
+    [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00],
+    [0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50],
+    [0.10, 0.10, 0.20, 0.30, 0.30, 0.20, 0.10, 0.10],
+    [0.05, 0.05, 0.10, 0.25, 0.25, 0.10, 0.05, 0.05],
+    [0.00, 0.00, 0.00, 0.20, 0.20, 0.00, 0.00, 0.00],
+    [0.05, 0.00, 0.00, 0.10, 0.10, 0.00, 0.00, 0.05],
+    [0.05, 0.10, 0.10, 0.00, 0.00, 0.10, 0.10, 0.05],
+    [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00]
+]
+
+knight_grid = [
+    [0.00, 0.10, 0.40, 0.40, 0.40, 0.40, 0.10, 0.00],
+    [0.10, 0.40, 0.70, 0.80, 0.80, 0.70, 0.40, 0.10],
+    [0.40, 0.80, 0.90, 0.90, 0.90, 0.90, 0.80, 0.40],
+    [0.40, 0.70, 0.90, 1.00, 1.00, 0.90, 0.70, 0.40],
+    [0.40, 0.80, 0.90, 1.00, 1.00, 0.90, 0.80, 0.40],
+    [0.40, 0.70, 0.90, 0.90, 0.90, 0.90, 0.70, 0.40],
+    [0.10, 0.40, 0.70, 0.70, 0.70, 0.70, 0.40, 0.10],
+    [0.00, 0.10, 0.40, 0.40, 0.40, 0.40, 0.10, 0.00]
+]
+
+bishop_grid = [
+    [0.00, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.00],
+    [0.30, 0.80, 0.60, 0.60, 0.60, 0.60, 0.80, 0.30],
+    [0.30, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.30],
+    [0.30, 0.60, 1.00, 1.00, 1.00, 1.00, 0.60, 0.30],
+    [0.30, 0.80, 0.80, 1.00, 1.00, 0.80, 0.80, 0.30],
+    [0.30, 0.60, 0.80, 1.00, 1.00, 0.80, 0.60, 0.30],
+    [0.30, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.30],
+    [0.00, 0.30, 0.30, 0.30, 0.30, 0.30, 0.30, 0.00]
+]
+
+rook_grid = [
+    [1.00, 1.00, 1.50, 2.00, 2.00, 1.50, 1.00, 1.00],
+    [1.50, 2.00, 2.00, 2.00, 2.00, 2.00, 2.00, 1.50],
+    [0.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.00],
+    [0.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.00],
+    [0.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.00],
+    [0.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.00],
+    [0.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.00],
+    [1.00, 1.00, 1.50, 2.00, 2.00, 1.50, 1.00, 1.00]
+]
+
+queen_grid = [
+    [0.00, 0.67, 0.67, 1.00, 1.00, 0.67, 0.67, 0.00],
+    [0.67, 1.33, 1.67, 1.33, 1.33, 1.33, 1.33, 0.67],
+    [0.67, 1.67, 1.67, 1.67, 1.67, 1.67, 1.33, 0.67],
+    [1.00, 1.33, 1.67, 1.67, 1.67, 1.67, 1.33, 1.00],
+    [1.33, 1.33, 1.67, 1.67, 1.67, 1.67, 1.33, 1.00],
+    [0.67, 1.33, 1.67, 1.67, 1.67, 1.67, 1.33, 0.67],
+    [0.67, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 0.67],
+    [0.00, 0.67, 0.67, 1.00, 1.00, 0.67, 0.67, 0.00]
+]
+
+board_buttons = [[None] * 8 for _ in range(8)]
+promote_buttons = []
+wking_castle = [True, True]
+bking_castle = [True, True]
+
+eval_grid = {"p": pawn_grid, "n": knight_grid, "b": bishop_grid, "r": rook_grid, "q": queen_grid}
+
+def evaluate_position():
+    global board, eval_grid, piece_values, white_win, black_win
+    eval = 0
+    
+    for row in range(8):
+        for col in range(8):
+            curr_piece = board[row][col]
+            if curr_piece != "":
+                colour = curr_piece[0]
+                piece_type = curr_piece[1]
+                if piece_type != "k":
+                    if colour == "W":
+                        eval += (piece_values[piece_type] + eval_grid[piece_type][row][col])
+                    else:
+                        eval -= (piece_values[piece_type] + eval_grid[piece_type][7-row][col])
+
+def clear_board():
+        global last_move
+        '''Goes through the last_move list and resets the background color of the squares to their original color.'''
+        for move in last_move[::-1]:
+            board_buttons[move[0]][move[1]].config(text=pieces[board[move[0]][move[1]]] if board[move[0]][move[1]] in pieces else "",
+                                                   bg="#eeeed2" if (move[0] + move[1]) % 2 == 0 else "#769656",
+                                                   command=lambda r=move[0], c=move[1], p=board[move[0]][move[1]]: piece_view(r, c, p) if p in pieces else None)
+            last_move.pop()
+
+def piece_view(row, col, piece):
+    clear_board()
+    if switch is not False or piece[0] != "W":   # not your turn or piece
+        return
+
+    for move in engine.calculate_legal_moves(engine.board, "W"):
+        if move[0] != [row, col] or not is_legal(move, "W"):
+            continue
+
+        r, c = move[1][0], move[1][1]
+        if len(move[1]) == 3 and len(move[1][2]) == 2:   # promotion
+            command = lambda r=r, c=c: pawn_promotion(row, col, r, c, "W")
+        else:
+            command = lambda m=move: human_move(m)
+
+        board_buttons[r][c].config(bg="yellow", command=command)
+        last_move.append([r, c])
+
+def move_piece(prev_row, prev_col, new_row, new_col, piece):
+    human_move([[prev_row, prev_col], [new_row, new_col]])
+
+def castle(prev_krow, prev_kcol, prev_rrow, prev_rcol, new_krow, new_kcol, new_rrow, new_rcol, kcolour, rcolour):
+    global switch, wking_castle, bking_castle
+    prev_ksquare = board_buttons[prev_krow][prev_kcol]
+    new_ksquare = board_buttons[new_krow][new_kcol]
+
+    prev_rsquare = board_buttons[prev_rrow][prev_rcol]
+    new_rsquare = board_buttons[new_rrow][new_rcol]
+
+    prev_ksquare.config(text="",
+                        bg="#eeeed2" if (prev_krow + prev_kcol) % 2 == 0 else "#769656",
+                        command="")
+    prev_rsquare.config(text="",                                                        
+                        bg="#eeeed2" if (prev_rrow + prev_rcol) % 2 == 0 else "#769656",
+                        command="")                                                     
+    new_ksquare.config(text=pieces[kcolour],                                               
+                      bg="#eeeed2" if (new_krow + new_kcol) % 2 == 0 else "#769656",      
+                      command=lambda r=new_krow, c=new_kcol, p=kcolour: piece_view(r, c, p))
+    new_rsquare.config(text=pieces[rcolour],                                               
+                      bg="#eeeed2" if (new_rrow + new_rcol) % 2 == 0 else "#769656",      
+                      command=lambda r=new_rrow, c=new_rcol, p=rcolour: piece_view(r, c, p))
+
+    board[prev_krow][prev_kcol] = ""
+    board[new_krow][new_kcol] = kcolour
+    board[prev_rrow][prev_rcol] = ""
+    board[new_rrow][new_rcol] = rcolour
+
+    if kcolour == "Wk":
+        wking_castle = [False, False]
+    else:
+        bking_castle = [False, False]
+
+    clear_board()
+    switch = not switch
+    evaluate_position()
+
+def pawn_promotion(prev_row, prev_col, new_row, new_col, colour):
+    global switch
+
+    promotion_pieces = [
+        colour + "q",
+        colour + "r",
+        colour + "b",
+        colour + "n" 
+    ]
+
+    # Display the four choices on the promotion buttons
+    for i in range(4):
+        promote_buttons[i].config(
+            text=pieces[promotion_pieces[i]],
+            command=lambda p=promotion_pieces[i]: complete_promotion(prev_row, prev_col, new_row, new_col, p),
+            state="normal")
+
+def complete_promotion(prev_row, prev_col, new_row, new_col, chosen_piece):
+    for button in promote_buttons:
+        button.config(text="", command="", state="disabled")
+    human_move([[prev_row, prev_col], [new_row, new_col, chosen_piece]])
+
+def refresh():
+    for r in range(8):
+        for c in range(8):
+            p = engine.board[r][c]
+            p = "" if p == "  " else p
+            board[r][c] = p      # your board uses "" for empty
+            command = (lambda r=r, c=c, p=p: piece_view(r, c, p)) if p else ""
+            board_buttons[r][c].config(
+                text=pieces.get(p, ""), command=command,
+                bg="#eeeed2" if (r + c) % 2 == 0 else "#769656")
+    last_move.clear()
+
+def is_legal(move, colour):
+    saved = engine.make_move(move)
+    legal = not engine.is_square_attacked(engine.board, engine.kings_pos[colour], colour)
+    engine.undo_move(move, *saved)
+    return legal
+
+def game_over(colour):
+    global switch
+    moves = engine.calculate_legal_moves(engine.board, colour)
+    if any(is_legal(m, colour) for m in moves):
+        return False
+    switch = "game over"
+    if engine.is_square_attacked(engine.board, engine.kings_pos[colour], colour):
+        chess_board.title("Checkmate")
+    else:
+        chess_board.title("Stalemate")
+    return True
+
+def human_move(move):
+    global switch, status
+    if move not in engine.calculate_legal_moves(engine.board, "W") or not is_legal(move, "W"):
+        refresh()            # illegal, e.g. leaves your king in check
+        return
+    engine.make_move(move)
+    refresh()
+    if not game_over("B"):
+        switch = "bot"
+        chess_board.after(100, bot_move)
+    else:
+        status.config(text="Checkmate - White Wins" if engine.is_square_attacked(engine.board, engine.kings_pos["B"], "B") else "Stalemate")
+
+def bot_move():
+    global switch, status, evaluation, advanced_stats
+    
+    engine.best_move = None
+    status.config(text="Black's Turn - Computing...")
+    status.update_idletasks()
+    start = time.perf_counter()
+    eval = engine.minimax(engine.chosen_depth, "B", -float("inf"), float("inf"), root=True)
+    engine.make_move(engine.best_move)
+    time_taken = time.perf_counter() - start
+    evaluation.config(text=f"Evaluation: {eval:.1f}")
+    advanced_stats.config(text=f"{engine.scenarios} scenarios searched\n{time_taken:.2f} seconds taken")
+    refresh()
+    switch = False
+    if game_over("W"):
+        status.config(text="Checkmate - Black Wins" if engine.is_square_attacked(engine.board, engine.kings_pos["W"], "W") else "Stalemate")
+    else:
+        status.config(text="White's Turn")
+
+chess_board = tk.Tk()
+chess_board.title("Chess Board")
+chess_board.geometry(f"{12 * square_size}x{8 * square_size}")
+
+status = tk.Label(chess_board, text="White's Turn", font=("Segoe UI Symbol", 16))
+status.grid(row=1, column=8, columnspan=4, sticky="nsew")
+
+evaluation = tk.Label(chess_board, text="Evaluation: 0.0", font=("Segoe UI Symbol", 16))
+evaluation.grid(row=2, column=8, columnspan=4, sticky="nsew")
+
+advanced_stats = tk.Label(chess_board, text="", font=("Segoe UI Symbol", 16))
+advanced_stats.grid(row=7, column=8, columnspan=4, sticky="nsew")
+
+for col in range(4):
+    frame = tk.Frame(chess_board, width=square_size, height=square_size)                                           
+    frame.pack_propagate(False)                                                                                    
+    frame.grid(row=0, column=8+col)                  
+    square = tk.Button(frame,
+                        font=("Segoe UI Symbol", int(0.7 * square_size)),
+                        activebackground="#DFDFDF",
+                        bg="#DFDFDF",
+                        bd=0)
+    square.pack(fill=tk.BOTH, expand=True)
+    promote_buttons.append(square)                                                                                                        
+
+#draw board
+def draw_board():
+    for row in range(8):
+        for col in range(8):
+            color = "#eeeed2" if (row + col) % 2 == 0 else "#769656"
+            #frame is used to force the button's size to be continuous and unchanging
+            frame = tk.Frame(chess_board, width=square_size, height=square_size)
+            #stops button from allowing frame to stretch to fit the button's size, which would cause the board to be uneven
+            frame.pack_propagate(False)
+            frame.grid(row=row, column=col)
+
+            #assigns command if the button contains a piece according to board
+            if board[row][col] in pieces: 
+                square = tk.Button(frame,
+                                font=("Segoe UI Symbol", int(0.7 * square_size)),
+                                activebackground=color,
+                                text=pieces[board[row][col]],
+                                bg=color,
+                                bd=0,
+                                command=lambda r=row, c=col, p=board[row][col]: piece_view(r, c, p))
+            else:
+                square = tk.Button(frame,
+                                font=("Segoe UI Symbol", int(0.7 * square_size)),
+                                activebackground=color,
+                                text="",
+                                bg=color,
+                                bd=0)
+
+            #forces the button to fill the frame, which is used to force the button's size to be continuous and unchanging
+            square.pack(fill=tk.BOTH, expand=True)
+            board_buttons[row][col] = square
+
+draw_board()
+evaluate_position()
+chess_board.mainloop()
